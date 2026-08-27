@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.temp/
+
+.env
+.env.*
+!.env.example
+
+*.log
+npm-debug.log*
+

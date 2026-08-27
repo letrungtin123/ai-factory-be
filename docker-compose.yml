@@ -1,0 +1,46 @@
+name: ai-factory-backend
+
+x-service-defaults: &service-defaults
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: ai-factory-backend:local
+  env_file:
+    - path: .env.docker
+      required: false
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  restart: unless-stopped
+  stop_grace_period: 30s
+  networks:
+    - ai-factory-backend
+
+services:
+  api:
+    <<: *service-defaults
+    command: ["node", "dist/server.js"]
+    ports:
+      - "57330:57330"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:57330/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *service-defaults
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  ai-factory-backend:
+    name: ai-factory-backend
